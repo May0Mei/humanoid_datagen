@@ -1,0 +1,24 @@
+# SuperMimic driven by live plans. tracker.py assembles the policy folder: this file and terms.py, plus exported/ and params/
+# of the checkpoint ($SUPERMIMIC_POLICY, a g1_deploy policy folder).
+name: supermimic_stream
+description: SuperMimic tracking a live VLA reference; stands until the client says go.
+start_keys: [R1, A]
+on_end: hold_default
+commands:
+  motion:
+    type: supermimic_stream
+    hold_key: B                 # remote: ease to a standing hold
+    reference: {lead: 1, blend_s: 0.1, hold_blend_s: 1.0, start_blend_s: 2.0}
+    safety:                     # from push_ours.yaml (not tuned on the robot)
+      max_joint_vel: 14.0
+      max_limit_excess_rad: 0.12
+      max_tilt_deg: 50
+      max_joint_jump_rad: 0.8
+      max_yaw_jump_deg: 25
+      max_plan_age_s: 0.45
+      max_rejects: 3
+      max_plan_gap_s: 1.5
+      max_first_plan_s: 3.0       # after go, until the first plan is accepted (the robot only stands meanwhile)
+      min_remaining_s: 1.2
+      max_client_gap_s: 0.5
+      max_robot_tilt_deg: 45

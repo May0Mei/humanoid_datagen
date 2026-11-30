@@ -1,0 +1,21 @@
+# Client for the SuperMimic tracker. The GPU computer still runs policy_server with deploy/push_ours (same wire format).
+# Plan limits are in deploy/supermimic/policy/policy.yaml: the tracker checks every plan.
+#   robot: python -m humanoid_datagen.deploy.supermimic.client [--mode live] [--server HOST]   (from the repo root)
+client:
+  mode: shadow                 # shadow | live
+  instruction: Push the laundry cart forward.
+  replan_s: 0.5
+  warm_s: 1.0                  # throwaway request this often while not driving
+  log_dir: outputs/deploy/client
+  cpus: [0, 1, 2, 3]           # the tracker uses 4-7
+  server: {host: 192.168.123.222, port: 5570, timeout_s: 0.6}   # set to the server's WiFi address
+  camera:
+    source: oak
+    oak_index: 0
+    latency_s: 0.025           # measured on this robot 2026-11-26: p50 22 ms, p95 23 ms (DepthAI timestamps)
+    send_hw: [224, 224]        # training resize on the robot, sent as PNG; null = full-size JPEG
+    jpeg_quality: 95
+    image: null
+safety:
+  max_camera_age_s: 0.3
+  max_state_age_s: 0.1

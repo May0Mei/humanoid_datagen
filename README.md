@@ -48,6 +48,10 @@ humanoid_datagen/
   evaluators/              grscenes.GRScenesEval (build / run / rescore / viz; planners: HoldPlanner, vla.halo.HaloPlanner),
                            viz.py (review videos)
   vla/                     halo.py (HaloPlanner), export.py (HaloExport: demos -> HALO dataset), train.py (HaloTrain)
+  deploy/                  the real G1: policy_server.py (HaloPlanner over ZMQ, CUDA or Apple silicon), wire.py;
+                           supermimic/ (robot side: tracker.py runs SuperMimic in g1_deploy, client.py camera ->
+                           server -> tracker, stream.py / reference.py plan checks and blending; test_stream.py);
+                           client.py, bridge.py, sonic_stub.py (the earlier GEAR-SONIC route)
   scripts/                 datagen.py, train.py, eval.py
   utils/                   config (load_config, build), paths, sonic (GEAR-SONIC tracker), oak_cam, cost, stats,
                            scenes/ (spec, composer, geometry: composing the GRScenes homes)
@@ -155,3 +159,17 @@ plus motion at several spots per agent scene with jittered start, yaw, mass and 
 and keeps demos that push the object at least 0.3 m without tipping it or falling, with the hands (not the legs)
 doing the pushing (`hand_rule`). Accepted demos get a calibrated OAK-1 fisheye video. Steps 8–10 export matched
 datasets per arm, train the HALO generator, and run it closed-loop with GEAR-SONIC in held-out GRScenes homes.
+
+### Deploy on the G1
+The policy server runs on a GPU computer (`python -m humanoid_datagen.deploy.policy_server`, `--device mps --mlx` on
+an Apple silicon Mac with halo-serve's `mlx` extra) and reads `configs/deploy/push_ours.yaml`. The robot computer
+(Orin NX, Python 3.10 env with g1_deploy, onnxruntime, pyzmq, msgpack, opencv, depthai) runs SuperMimic and the
+client, both from the repo root:
+```
+python -m humanoid_datagen.deploy.supermimic.tracker --iface eth0 [--dry-run]     # SuperMimic, 50 Hz
+python -m humanoid_datagen.deploy.supermimic.client --server <server address>     # camera -> server -> tracker
+```
+The tracker uses `~/g1_deploy` (`G1_DEPLOY`) and a SuperMimic policy folder from it (`SUPERMIMIC_POLICY`); the client
+reads `configs/deploy/push_supermimic.yaml` (default `shadow`: plans are checked but the robot only stands) and finds
+HALO's camera code under `$THIRD_PARTY_ROOT/ml-halo`. Checks without the robot:
+`python -m unittest humanoid_datagen.deploy.supermimic.test_stream`.

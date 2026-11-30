@@ -1,0 +1,56 @@
+# @package _global_
+# Push VLA (ours) -> SONIC on the G1. Server and client read this same file.
+#   GPU computer:   python -m humanoid_datagen.deploy.policy_server [--device mps --mlx]   (from the repo root)
+#   robot computer: python -m humanoid_datagen.deploy.client   (SONIC; the SuperMimic client reads deploy/push_supermimic)
+#   SONIC:          ./deploy.sh --input-type zmq --zmq-host <client host> real      (base weights, default --output-type all)
+server:
+  bind: 0.0.0.0              # no authentication: private robot network only
+  port: 5570
+
+planner:                     # HaloPlanner, as eval/push_grscenes_halo_ours
+  config: humanoid_datagen/configs/vla/halo/push_ours.yaml
+  checkpoint: outputs/checkpoints/vla/halo_push_ours/final_model.pt
+  device: cuda
+  seed: 0
+
+client:
+  mode: shadow               # shadow (SONIC only holds; plans are logged) | live
+  instruction: Push the laundry cart forward.    # exact training wording (outputs/halo_data/push/ours/meta/tasks.jsonl)
+  replan_s: 0.5              # planning period, as in the evals; 0 = back to back
+  server_host: 192.168.123.222    # the GPU computer
+  server_timeout_s: 0.6
+  log_dir: outputs/deploy
+  camera:
+    source: oak              # oak | image (a still, for tests)
+    oak_index: 0
+    latency_s: 0.063         # capture -> host frame, from HALO's note in camera.py (USB 2, 15 fps); measure on our robot
+    jpeg_quality: 95
+    image: null
+  sonic:
+    bind: 0.0.0.0
+    stream_port: 5556
+    stream_topic: pose
+    host: localhost          # computer running SONIC
+    state_port: 5557
+    state_topic: g1_debug
+  bridge:
+    lead: 3                  # frames (20 ms) between playback and the start of a new packet
+    blend_s: 0.1
+    hold_blend_s: 1.0
+    hold_s: 4.0
+
+# Limits: 1,560 plans of the GRScenes v3 eval (ours) reach 12.7 rad/s, 0.095 rad over a joint limit, 42 deg tilt and a
+# 1.0 rad first-frame step (99.9th pct 0.77). The rest are starting values, not tuned on the robot.
+safety:
+  max_joint_vel: 14.0
+  max_limit_excess_rad: 0.12
+  max_tilt_deg: 50
+  max_joint_jump_rad: 0.8
+  max_yaw_jump_deg: 25
+  max_plan_age_s: 0.45       # < the 0.5 s inpainted prefix
+  max_rejects: 3             # consecutive
+  max_plan_gap_s: 1.5
+  min_remaining_s: 1.2       # SONIC freezes 0.92 s before the end of the stream
+  max_camera_age_s: 0.3
+  max_state_age_s: 0.1
+  max_robot_tilt_deg: 45

@@ -30,6 +30,8 @@ dependencies = [
     "pytest",
     "anthropic",
     "onnxruntime",          # GEAR-SONIC tracker (push_box/sonic.py)
+    "pyzmq",                # deploy: policy server and robot client
+    "msgpack",
 ]
 
 [tool.setuptools.packages.find]
